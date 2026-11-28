@@ -14,6 +14,7 @@ from django.db import close_old_connections, connections
 from django.utils import timezone
 
 from apps.catalog.models import Source, SourceCity
+from apps.core.cache import beat
 from apps.core.enums import SyncTaskStatus, SyncTrigger
 from apps.web.warm import warm_caches
 from scraper.adapters import SourceAdapter, get_adapter
@@ -92,6 +93,7 @@ class Worker:
         self._next_tick = 0.0
         self._next_cleanup = 0.0
         self._next_warm = 0.0
+        self._next_beat = 0.0
         self.slots = slots or settings.WORKER_SLOTS
         self.idle_sleep = idle_sleep
         self.throttle = runner.throttle if runner else Throttle(config.state_file)
@@ -140,6 +142,9 @@ class Worker:
 
     async def _housekeeping(self) -> None:
         now = time.monotonic()
+        if now >= self._next_beat:
+            self._next_beat = now + 60
+            await sync_to_async(beat)()
         if self.schedule and now >= self._next_tick:
             self._next_tick = now + settings.SCHEDULE_TICK_SECONDS
             await sync_to_async(self.configure_limits)()

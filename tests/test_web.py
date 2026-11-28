@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.catalog.models import City, Route
+from apps.core.cache import beat
 from apps.core.enums import SyncJobStatus, SyncTaskStatus, SyncTrigger
 from apps.sync.models import SyncJob, SyncTask
 from apps.web.models import ClickOut
@@ -262,3 +263,17 @@ def test_seller_silent_for_a_day_drops_out_of_comparison(client, world):
     assert "3 900" not in html
     assert "наценка" not in html
     assert snaps["tutu"].trip.train_number in html
+
+
+def test_healthz_tells_when_worker_or_seller_is_quiet(client, world):
+    url = reverse("web:healthz")
+    assert client.get(url).json()["status"] == "degraded"  # no heartbeat, no data
+    beat()
+    synced(world, {"tutu": "4371", "ott": "4664"})
+    body = client.get(url).json()
+    assert body["status"] == "ok"
+    assert body["sellers_last_ok_h"]["tutu"] == 0.0
+    SyncTask.objects.filter(source=world["ott"]).update(
+        finished_at=timezone.now() - timedelta(hours=7)
+    )
+    assert client.get(url).json()["status"] == "degraded"

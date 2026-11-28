@@ -12,3 +12,5 @@ SECURE_HSTS_SECONDS = env.int("DJANGO_HSTS_SECONDS", default=3600)  # noqa: F405
 SECURE_HSTS_INCLUDE_SUBDOMAINS = False
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
+# the container health check calls this over plain HTTP from inside
+SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]

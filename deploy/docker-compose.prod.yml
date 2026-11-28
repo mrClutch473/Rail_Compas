@@ -26,19 +26,30 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ${BACKUP_DIR:-/opt/railcompas-backups}:/backups:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U railcompas -d railcompas"]
       interval: 5s
       timeout: 3s
       retries: 20
     restart: unless-stopped
+    mem_limit: 512m
     logging:
       driver: json-file
       options: {max-size: "10m", max-file: "3"}
 
   web:
     <<: *app
-    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 4 --access-logfile - --access-logformat '%(h)s "%(r)s" %(s)s %(b)s %(M)sms'
+    command: >-
+      gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 4 --timeout 30
+      --max-requests 2000 --max-requests-jitter 200
+      --access-logfile - --access-logformat '%(h)s "%(r)s" %(s)s %(b)s %(M)sms'
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
     ports:
       # only on the server itself until nginx + HTTPS arrive (roadmap phase 14)
       - "127.0.0.1:8000:8000"
@@ -51,6 +62,27 @@ services:
       SCRAPER_DATA_DIR: /data
       SCHEDULER_ENABLED: "true"
     stop_grace_period: 60s
+    mem_limit: 512m
+
+  backup:
+    image: postgres:16-alpine
+    entrypoint: ["sh", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: railcompas
+      PGDATABASE: railcompas
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-/opt/railcompas-backups}:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options: {max-size: "1m", max-file: "2"}
 
 volumes:
   pgdata:

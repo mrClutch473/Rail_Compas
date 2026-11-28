@@ -13,7 +13,7 @@ def test_home_page(client):
 def test_healthz_reports_db(client):
     response = client.get(reverse("web:healthz"))
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "db": True}
+    assert response.json()["db"] is True
 
 
 def test_admin_login_page(client, settings):
