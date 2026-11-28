@@ -198,7 +198,7 @@ class SourceAdapter(ABC):
 
 Переменные: `DJANGO_SETTINGS_MODULE`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `DJANGO_ADMIN_URL`, `DJANGO_SECURE_SSL_REDIRECT`, `DJANGO_SECURE_COOKIES`, `DJANGO_HSTS_SECONDS` (после HTTPS — включить), `DATABASE_URL`, `POSTGRES_PASSWORD`, `SCHEDULER_ENABLED`, `WORKER_SLOTS`, `SCRAPER_PROXIES`, `BACKUP_DIR`. Секреты только в `.env` (не в git, не в чат).
 
-Prod сейчас: Ubuntu 24.04, compose (`web` Gunicorn 4 процесса на 127.0.0.1:8000 с healthcheck, `worker` с расписанием, `db` без внешнего порта, `backup`), лимиты памяти, ротация логов, `deploy.sh` перезапускает себя после `git pull`, мигрирует, создаёт таблицу кэша, чистит кэш. Копии: `restore_check.sh` (на сервере), `pull_backup.ps1` + `restore_local.ps1` (у автора). После домена: `nginx`, `certbot`, включить HTTPS-настройки в `.env`, внешний мониторинг `/healthz/`.
+Prod сейчас: Ubuntu 24.04, SSH только по ключу, ufw (входящие: 22), compose (`web` Gunicorn 4 процесса на 127.0.0.1:8000 с healthcheck, `worker` с расписанием, `db` без внешнего порта, `backup`), лимиты памяти, ротация логов, `deploy.sh` перезапускает себя после `git pull`, мигрирует, создаёт таблицу кэша, чистит кэш. Копии: `restore_check.sh` (на сервере), `pull_backup.ps1` + `restore_local.ps1` (у автора). После домена: `nginx`, `certbot`, включить HTTPS-настройки в `.env`, внешний мониторинг `/healthz/`.
 
 ## Тестирование
 
