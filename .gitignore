@@ -26,6 +26,7 @@ bin/tailwindcss*
 
 # Scraper runtime data
 /data/
+/backups/
 /recon/
 
 # Local tools

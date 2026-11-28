@@ -1,3 +1,4 @@
+import io
 import pickle
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -5,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from django.core.cache import cache
+from django.core.management import call_command
 from django.urls import reverse
 from django.utils import timezone
 
@@ -277,3 +279,12 @@ def test_healthz_tells_when_worker_or_seller_is_quiet(client, world):
         finished_at=timezone.now() - timedelta(hours=7)
     )
     assert client.get(url).json()["status"] == "degraded"
+
+
+def test_preflight_reports_each_part(world):
+    out = io.StringIO()
+    call_command("preflight", stdout=out)
+    text = out.getvalue()
+    assert "database: ok" in text
+    assert "worker: never seen" in text
+    assert "tutu: no data" in text

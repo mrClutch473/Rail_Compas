@@ -3,8 +3,7 @@ from urllib.parse import urlsplit
 
 from django.contrib import messages
 from django.core.cache import cache
-from django.db import connection
-from django.db.models import F, Max
+from django.db.models import F
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -13,13 +12,14 @@ from django.views.decorators.http import require_POST
 
 from apps.analytics.services import cached_report
 from apps.catalog.models import City, Route, Source
-from apps.core.cache import cached, worker_heartbeat
-from apps.core.enums import ACTIVE_JOB_STATUSES, SUCCESS_TASK_STATUSES, CarClass, SyncTrigger
+from apps.core.cache import cached
+from apps.core.enums import ACTIVE_JOB_STATUSES, CarClass, SyncTrigger
 from apps.offers.models import PriceSnapshot, Trip
 from apps.offers.selectors import current_snapshots, source_states
 from apps.sync.models import SyncJob
 from apps.sync.services import request_sync, sources_for_route
 
+from .health import health_report
 from .models import ClickOut
 from .presenters import (
     DEPARTURE_WINDOWS,
@@ -252,37 +252,11 @@ def about(request):
     )
 
 
-WORKER_SILENT_MINUTES = 15
-SELLER_SILENT_HOURS = 6
-
-
 def healthz(request):
     """For the container check (HTTP code: only the database matters) and for an outside
     monitor (the body says "degraded" when the worker or a seller went quiet)."""
-    try:
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT 1")
-    except Exception:
-        return JsonResponse({"status": "error", "db": False}, status=503)
-
-    now = timezone.now()
-    beat = worker_heartbeat()
-    worker_ok = beat is not None and now - beat < timedelta(minutes=WORKER_SILENT_MINUTES)
-    sellers = {}
-    for source in Source.objects.filter(is_active=True, is_reference=False):
-        last = source.tasks.filter(status__in=SUCCESS_TASK_STATUSES).aggregate(
-            at=Max("finished_at")
-        )["at"]
-        sellers[source.code] = round((now - last).total_seconds() / 3600, 1) if last else None
-    sellers_ok = all(h is not None and h < SELLER_SILENT_HOURS for h in sellers.values())
-    return JsonResponse(
-        {
-            "status": "ok" if worker_ok and sellers_ok else "degraded",
-            "db": True,
-            "worker_seen_min": round((now - beat).total_seconds() / 60, 1) if beat else None,
-            "sellers_last_ok_h": sellers,
-        }
-    )
+    report = health_report()
+    return JsonResponse(report, status=503 if not report["db"] else 200)
 
 
 def trip_detail(request, trip_id: int):

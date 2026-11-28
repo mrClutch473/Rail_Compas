@@ -62,6 +62,7 @@ def main():
     parser.add_argument("--page", action="append", default=[], help="name=/path/")
     parser.add_argument("--session", help="sessionid cookie for the admin")
     parser.add_argument("--admin-url", default="admin/")
+    parser.add_argument("--admin-only", action="store_true")
     args = parser.parse_args()
 
     out = Path(args.out)
@@ -70,9 +71,10 @@ def main():
 
     with sync_playwright() as pw:
         browser = launch(pw)
-        shoot(browser, args.base, pages, out, "", color_scheme="light", **DESKTOP)
-        shoot(browser, args.base, pages, out, "-dark", color_scheme="dark", **DESKTOP)
-        shoot(browser, args.base, pages, out, "-phone", color_scheme="light", **PHONE)
+        if not args.admin_only:
+            shoot(browser, args.base, pages, out, "", color_scheme="light", **DESKTOP)
+            shoot(browser, args.base, pages, out, "-dark", color_scheme="dark", **DESKTOP)
+            shoot(browser, args.base, pages, out, "-phone", color_scheme="light", **PHONE)
         if args.session:
             host = args.base.split("//", 1)[1].split(":")[0]
             cookie = {"name": "sessionid", "value": args.session, "domain": host, "path": "/"}
