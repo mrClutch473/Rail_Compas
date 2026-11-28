@@ -85,10 +85,16 @@ def _series_slots() -> dict[str, int]:
 @register.filter
 def series(source) -> str:
     """CSS colour of a seller: fixed slot by priority, never by price rank."""
+    return f"var({series_token(source)})"
+
+
+def series_token(source) -> str:
+    """The same slot for the chart, which reads the CSS variable itself. Switched-off sellers
+    keep their slot, so the others are never repainted."""
     if source.is_reference:
-        return "var(--series-ref)"
+        return "--series-ref"
     slot = _series_slots().get(source.code, 0)
-    return f"var(--series-{slot})" if 1 <= slot <= 3 else "var(--muted)"
+    return f"--series-{slot}" if 1 <= slot <= 3 else "--muted"
 
 
 @register.filter

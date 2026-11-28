@@ -22,8 +22,8 @@
       const li = document.createElement("li");
       li.className = "flex items-center gap-2 text-text";
       const swatch = s.reference
-        ? `<span class="inline-block w-5 border-t-2 border-dashed" style="border-color: var(${s.token})"></span>`
-        : `<span class="inline-block h-0.5 w-5 rounded" style="background: var(${s.token})"></span>`;
+        ? `<span style="display:inline-block;width:20px;border-top:2px dashed var(${s.token})"></span>`
+        : `<span style="display:inline-block;width:20px;height:3px;border-radius:2px;background:var(${s.token})"></span>`;
       li.innerHTML = `${swatch}<span class="font-semibold">${s.name}</span>`;
       list.appendChild(li);
     });

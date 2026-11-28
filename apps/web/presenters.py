@@ -14,6 +14,8 @@ from apps.core.enums import CarClass
 from apps.offers.models import PriceSnapshot, Trip
 from apps.offers.selectors import SourceState, current_snapshots
 
+from .templatetags.ui import series_token
+
 CLASS_ORDER = [CarClass.SEATED, CarClass.PLATZKART, CarClass.COUPE, CarClass.SV, CarClass.LUX]
 SALE_DAYS = 89
 
@@ -281,7 +283,7 @@ class ClassHistory:
 
 def trip_history(trip: Trip, sellers: list[Source]) -> list[ClassHistory]:
     """Price history per class: one line per seller plus the carrier tariff."""
-    slots = {s.pk: i + 1 for i, s in enumerate(sellers)}
+    order = {s.pk: i + 1 for i, s in enumerate(sellers)}
     snapshots = (
         PriceSnapshot.objects.filter(trip=trip)
         .select_related("source", "task")
@@ -303,11 +305,9 @@ def trip_history(trip: Trip, sellers: list[Source]) -> list[ClassHistory]:
                 source.pk,
                 {
                     "name": source.name,
-                    "token": "--series-ref"
-                    if source.is_reference
-                    else f"--series-{slots.get(source.pk, 0)}",
+                    "token": series_token(source),
                     "reference": source.is_reference,
-                    "order": 99 if source.is_reference else slots.get(source.pk, 50),
+                    "order": 99 if source.is_reference else order.get(source.pk, 50),
                     "points": [],
                 },
             )

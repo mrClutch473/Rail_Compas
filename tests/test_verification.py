@@ -78,6 +78,31 @@ def test_price_report_prints_tables(world):
     assert "Самая большая разница: 600 ₽" in text
 
 
+def test_thesis_stats_document(world, sheet, tmp_path):
+    path = tmp_path / "check.csv"
+    rows = [
+        dict(r, site_price=r["our_price"].split(".")[0], site_departure=r["departure"])
+        for r in sheet
+    ]
+    with path.open("w", encoding="utf-8", newline="") as fh:
+        write_sheet(rows, fh)
+    out = io.StringIO()
+    call_command(
+        "thesis_stats", "--days", "30", "--check", str(path), "--coverage", "94%", stdout=out
+    )
+    text = out.getvalue()
+    for heading in (
+        "Объём данных",
+        "Надёжность сбора",
+        "Сравнение площадок",
+        "Как часто меняются цены",
+        "Сверка",
+        "94%",
+    ):
+        assert heading in text
+    assert "| Рейсов | 3 |" in text
+
+
 def test_platzkart_is_checked_against_the_price_with_bedding(sheet):
     row = dict(sheet[0], our_price="3486.40", site_shows="3774.00", site_price="3 774")
     assert score([row]).total.both_ok == 1

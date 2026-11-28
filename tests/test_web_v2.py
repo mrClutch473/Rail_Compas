@@ -9,8 +9,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.analytics.services import build_report
+from apps.catalog.models import Source
 from apps.core.enums import SyncJobStatus
-from apps.web.presenters import Filters, apply_filters, build_trains
+from apps.web.presenters import Filters, apply_filters, build_trains, trip_history
 from apps.web.templatetags.ui import series
 
 from .factories import PriceSnapshotFactory, SyncJobFactory, SyncTaskFactory, TripFactory
@@ -166,3 +167,20 @@ def test_robots_and_sitemap(client, world):
     assert "Disallow: /go/" in robots and "Sitemap:" in robots
     sitemap = client.get("/sitemap.xml").content.decode()
     assert reverse("web:calendar", args=["volgograd", "samara"]) in sitemap
+
+
+def test_switched_off_seller_does_not_repaint_the_chart(world):
+    aviakassa = Source.objects.create(
+        code="aviakassa", name="Aviakassa", base_url="https://www.aviakassa.com", priority=30
+    )
+    trip = add_train(world, "001Ж", 15, 17, {"tutu": "5000"})
+    task = SyncTaskFactory(source=aviakassa, finished_at=timezone.now())
+    PriceSnapshotFactory(trip=trip, task=task, source=aviakassa, price=Decimal("5400"))
+    world["ott"].is_active = False
+    world["ott"].save()
+    tokens = {
+        line["name"]: line["token"]
+        for line in trip_history(trip, [world["tutu"], aviakassa])[0].series
+    }
+    assert tokens == {"Туту": "--series-1", "Aviakassa": "--series-3"}
+    assert series(aviakassa) == "var(--series-3)"
