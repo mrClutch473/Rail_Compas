@@ -2,6 +2,8 @@
 # Runs in the backup container: one pg_dump a day, the last 7 kept.
 set -eu
 KEEP=7
+# dumps include admin password hashes: root only
+umask 077
 
 while true; do
     file="/backups/railcompas-$(date +%F).dump"
