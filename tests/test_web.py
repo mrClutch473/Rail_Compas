@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from apps.catalog.models import City, Route
 from apps.core.enums import SyncJobStatus, SyncTaskStatus, SyncTrigger
-from apps.sync.models import SyncJob
+from apps.sync.models import SyncJob, SyncTask
 from apps.web.models import ClickOut
 from apps.web.templatetags.ui import ago, duration, plural, rub
 from apps.web.warm import warm_caches
@@ -251,3 +251,14 @@ def test_warm_caches_fill_home_and_analytics(world):
     report = cache.get("analytics-report:7")
     assert report.comparisons == 1
     assert len(pickle.dumps(report)) < 5000
+
+
+def test_seller_silent_for_a_day_drops_out_of_comparison(client, world):
+    snaps = synced(world, {"tutu": "4371", "ott": "3900"}, reference="3500")
+    SyncTask.objects.filter(source=world["ott"]).update(
+        finished_at=timezone.now() - timedelta(hours=30)
+    )
+    html = client.get(results_url(world)).content.decode()
+    assert "3 900" not in html
+    assert "наценка" not in html
+    assert snaps["tutu"].trip.train_number in html

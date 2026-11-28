@@ -66,12 +66,22 @@ class Command(BaseCommand):
         parser.add_argument("--users", type=int, default=30)
         parser.add_argument("--seconds", type=int, default=60)
         parser.add_argument("--think", type=float, default=1.0, help="pause between clicks, s")
+        parser.add_argument("--urls", help="file with paths, for a run from another machine")
+        parser.add_argument("--print-urls", action="store_true")
 
     def handle(self, *args, **options):
         logging.getLogger("httpx").setLevel(logging.WARNING)
-        urls = collect_urls()
-        # results pages count searches; give the numbers back afterwards
-        counters = list(Route.objects.values_list("pk", "search_count", "last_searched_at"))
+        if options["print_urls"]:
+            self.stdout.write("\n".join(collect_urls()))
+            return
+        if options["urls"]:
+            with open(options["urls"], encoding="utf-8") as fh:
+                urls = [line.strip() for line in fh if line.strip()]
+            counters = []  # the database is elsewhere
+        else:
+            urls = collect_urls()
+            # results pages count searches; give the numbers back afterwards
+            counters = list(Route.objects.values_list("pk", "search_count", "last_searched_at"))
         try:
             timings, errors = asyncio.run(self.run_users(urls, options))
         finally:

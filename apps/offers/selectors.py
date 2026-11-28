@@ -45,9 +45,12 @@ def latest_success_tasks(route: Route, travel_date: date) -> dict[int, SyncTask]
 
 
 def current_snapshots(route: Route, travel_date: date) -> list[PriceSnapshot]:
-    tasks = latest_success_tasks(route, travel_date)
+    """Latest prices of each seller; a seller silent for longer than STALE_AFTER_HOURS
+    drops out, its old price must not compete with today's ones."""
+    border = timezone.now() - timedelta(hours=settings.STALE_AFTER_HOURS)
+    tasks = [t for t in latest_success_tasks(route, travel_date).values() if t.finished_at > border]
     return list(
-        PriceSnapshot.objects.filter(task__in=tasks.values())
+        PriceSnapshot.objects.filter(task__in=tasks)
         .select_related("trip__origin_station", "trip__destination_station", "source")
         .order_by("trip__departure_at", "car_class", "source__priority")
     )
