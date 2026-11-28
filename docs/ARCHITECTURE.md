@@ -12,7 +12,7 @@
 
 | Сервис | Что делает |
 |---|---|
-| `web` | Django: сайт, админка, постановка заданий синхронизации. Gunicorn в prod |
+| `web` | Django: сайт, админка, постановка заданий синхронизации. Gunicorn в prod (4 процесса без потоков). Кэш — таблица `django_cache` в Postgres, общая с воркером (`apps/core/cache.py`, D-33) |
 | `worker` | `manage.py run_worker`: очередь заданий, расписание, Playwright + адаптеры, запись в БД |
 | `db` | PostgreSQL 16: данные и очередь |
 | `nginx` (prod) | HTTPS, статика |
