@@ -3,6 +3,7 @@ from datetime import timedelta
 import httpx
 import pytest
 from django.contrib.auth.models import Group
+from django.core.cache import cache
 from django.core.management import call_command
 from django.test import override_settings
 from django.urls import reverse
@@ -133,3 +134,9 @@ def test_setup_roles_is_idempotent():
     codes = set(group.permissions.values_list("codename", flat=True))
     assert {"view_trip", "add_syncjob", "change_route"} <= codes
     assert "delete_pricesnapshot" not in codes
+
+
+def test_clear_cache_command():
+    cache.set("x", 1)
+    call_command("clear_cache")
+    assert cache.get("x") is None
