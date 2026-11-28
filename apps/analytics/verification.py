@@ -24,6 +24,7 @@ COLUMNS = [
     "class",
     "seller",
     "our_price",
+    "site_shows",
     "collected_at",
     "url",
     "site_price",
@@ -76,6 +77,8 @@ def sheet_rows(routes: list[Route], offsets: list[int], trains: int) -> list[dic
                         "class": s.get_car_class_display(),
                         "seller": s.source.name,
                         "our_price": f"{s.price:.2f}",
+                        # we compare platzkart without bedding (D-29), some sites show it with
+                        "site_shows": s.extras.get("price_with_bedding") or f"{s.price:.2f}",
                         "collected_at": timezone.localtime(s.collected_at).strftime("%d.%m %H:%M"),
                         "url": s.url or s.source.base_url,
                         "site_price": "",
@@ -149,7 +152,8 @@ def score(rows: list[dict]) -> Score:
         seller.checked += 1
         price_ok = (
             site_price is not None
-            and abs(site_price - to_decimal(row["our_price"])) <= PRICE_TOLERANCE
+            and abs(site_price - to_decimal(row.get("site_shows") or row["our_price"]))
+            <= PRICE_TOLERANCE
         )
         site_time = (row.get("site_departure") or "").strip()
         time_ok = not missing and (not site_time or site_time == row["departure"])

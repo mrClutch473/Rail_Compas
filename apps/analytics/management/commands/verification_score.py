@@ -24,6 +24,6 @@ class Command(BaseCommand):
         for row in result.mismatches:
             self.stdout.write(
                 f"  {row['date']} {row['train']} {row['class']} {row['seller']}: "
-                f"ours {row['our_price']} {row['departure']}, "
+                f"expected {row.get('site_shows') or row['our_price']} {row['departure']}, "
                 f"site {row['site_price'] or '—'} {row['site_departure'] or ''} {row['note']}"
             )

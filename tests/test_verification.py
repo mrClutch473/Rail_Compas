@@ -76,3 +76,9 @@ def test_price_report_prints_tables(world):
     text = out.getvalue()
     assert "| Туту | 1 | 100% |" in text
     assert "Самая большая разница: 600 ₽" in text
+
+
+def test_platzkart_is_checked_against_the_price_with_bedding(sheet):
+    row = dict(sheet[0], our_price="3486.40", site_shows="3774.00", site_price="3 774")
+    assert score([row]).total.both_ok == 1
+    assert score([dict(row, site_price="3 487")]).total.both_ok == 0
