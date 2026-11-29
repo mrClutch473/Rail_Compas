@@ -45,6 +45,8 @@ def source_health(now) -> list[dict]:
         rate = ok / total * 100 if total else None
         if not source.is_active:
             state = ("info", "выключена")
+        elif not source.collected_on_server:
+            state = ("info", "с ПК автора")
         elif cooling:
             state = ("danger", "остывает")
         elif rate is None or (last_ok and now - last_ok > timedelta(hours=24)):

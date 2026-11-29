@@ -44,11 +44,15 @@ def latest_success_tasks(route: Route, travel_date: date) -> dict[int, SyncTask]
     return latest
 
 
+def is_fresh(task: SyncTask, now=None) -> bool:
+    """A seller's prices count until they are older than its max_age_hours (D-31, D-35)."""
+    now = now or timezone.now()
+    return now - task.finished_at <= timedelta(hours=task.source.max_age_hours)
+
+
 def current_snapshots(route: Route, travel_date: date) -> list[PriceSnapshot]:
-    """Latest prices of each seller; a seller silent for longer than STALE_AFTER_HOURS
-    drops out, its old price must not compete with today's ones."""
-    border = timezone.now() - timedelta(hours=settings.STALE_AFTER_HOURS)
-    tasks = [t for t in latest_success_tasks(route, travel_date).values() if t.finished_at > border]
+    """Latest prices of each seller; stale ones drop out and do not compete with fresh."""
+    tasks = [t for t in latest_success_tasks(route, travel_date).values() if is_fresh(t)]
     return list(
         PriceSnapshot.objects.filter(task__in=tasks)
         .select_related("trip__origin_station", "trip__destination_station", "source")
@@ -68,6 +72,9 @@ def source_states(route: Route, travel_date: date) -> list[SourceState]:
     for source in Source.objects.filter(is_active=True, is_reference=False):
         ok = latest_ok.get(source.pk)
         last = last_any.get(source.pk)
+        # sellers brought in from the author's PC appear only where their prices are
+        if not source.collected_on_server and not (ok and is_fresh(ok)):
+            continue
         states.append(
             SourceState(
                 source=source,

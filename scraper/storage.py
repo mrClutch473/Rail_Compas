@@ -28,9 +28,19 @@ def save_raw(raw_dir: Path, request: ScrapeRequest, capture: RawCapture, when: d
 
 
 def load_raw(path: Path) -> tuple[ScrapeRequest, RawCapture]:
+    request, capture, _ = load_raw_document(path)
+    return request, capture
+
+
+def load_raw_document(path: Path) -> tuple[ScrapeRequest, RawCapture, datetime | None]:
     with gzip.open(path, "rt", encoding="utf-8") as fh:
         document = json.load(fh)
-    return ScrapeRequest(**document["request"]), RawCapture(**document["capture"])
+    captured = document.get("captured_at")
+    return (
+        ScrapeRequest(**document["request"]),
+        RawCapture(**document["capture"]),
+        datetime.fromisoformat(captured) if captured else None,
+    )
 
 
 def cleanup_raw(raw_dir: Path, keep_days: int) -> int:

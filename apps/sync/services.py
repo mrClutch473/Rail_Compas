@@ -30,9 +30,9 @@ class SyncRequest:
 
 
 def sources_for_route(route: Route) -> list[Source]:
-    """Active sellers that know both cities of the route."""
+    """Active sellers the server polls itself that know both cities of the route."""
     return list(
-        Source.objects.filter(is_active=True, is_reference=False)
+        Source.objects.filter(is_active=True, is_reference=False, collected_on_server=True)
         .filter(cities__city=route.origin)
         .filter(cities__city=route.destination)
         .distinct()

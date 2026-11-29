@@ -19,12 +19,14 @@ class SyncTrigger(models.TextChoices):
     USER = "user", "Пользователь"
     ADMIN = "admin", "Администратор"
     SCHEDULE = "schedule", "Расписание"
+    IMPORT = "import", "С ПК автора"
 
 
 TRIGGER_PRIORITY = {
     SyncTrigger.USER: 0,
     SyncTrigger.ADMIN: 10,
     SyncTrigger.SCHEDULE: 50,
+    SyncTrigger.IMPORT: 90,
 }
 
 

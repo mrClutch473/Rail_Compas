@@ -14,6 +14,7 @@ from apps.catalog.models import City, Route
 from apps.core.cache import beat
 from apps.core.enums import SyncJobStatus, SyncTaskStatus, SyncTrigger
 from apps.sync.models import SyncJob, SyncTask
+from apps.sync.services import request_sync
 from apps.web.models import ClickOut
 from apps.web.templatetags.ui import ago, duration, plural, rub
 from apps.web.warm import warm_caches
@@ -288,3 +289,38 @@ def test_preflight_reports_each_part(world):
     assert "database: ok" in text
     assert "worker: never seen" in text
     assert "tutu: no data" in text
+
+
+@pytest.fixture
+def ott_from_home(world):
+    world["ott"].collected_on_server = False
+    world["ott"].max_age_hours = 168
+    world["ott"].save()
+    return world
+
+
+def test_home_collected_seller_is_not_polled_by_server(client, ott_from_home):
+    request_sync(ott_from_home["route"], ott_from_home["day"], SyncTrigger.USER)
+    assert list(SyncTask.objects.values_list("source__code", flat=True)) == ["tutu"]
+
+
+def test_home_collected_seller_hidden_without_its_prices(client, ott_from_home):
+    synced(ott_from_home, {"tutu": "4371"})
+    assert "OneTwoTrip" not in client.get(results_url(ott_from_home)).content.decode()
+
+
+def test_home_collected_seller_shows_while_its_prices_are_fresh(client, ott_from_home):
+    world = ott_from_home
+    synced(world, {"tutu": "4371", "ott": "4664"}, reference="3886")
+    SyncTask.objects.filter(source=world["ott"]).update(
+        finished_at=timezone.now() - timedelta(days=3)
+    )
+    html = client.get(results_url(world)).content.decode()
+    assert "OneTwoTrip" in html
+    assert "наценка" in html  # the RZD fare rides along with OneTwoTrip
+
+    SyncTask.objects.filter(source=world["ott"]).update(
+        finished_at=timezone.now() - timedelta(days=8)
+    )
+    html = client.get(results_url(world)).content.decode()
+    assert "OneTwoTrip" not in html

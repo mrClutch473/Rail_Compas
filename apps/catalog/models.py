@@ -74,6 +74,16 @@ class Source(models.Model):
     min_interval_sec = models.PositiveIntegerField("пауза между запросами, с", default=5)
     daily_budget = models.PositiveIntegerField("запросов в сутки", default=1000)
     use_proxy = models.BooleanField("через прокси", default=False)
+    collected_on_server = models.BooleanField(
+        "собирает сервер",
+        default=True,
+        help_text="Выключено — цены привозятся с ПК автора, сервер площадку не опрашивает",
+    )
+    max_age_hours = models.PositiveIntegerField(
+        "цены годны, ч",
+        default=24,
+        help_text="Старше — площадка выпадает из сравнения",
+    )
 
     class Meta:
         verbose_name = "площадка"

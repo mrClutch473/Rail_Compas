@@ -7,6 +7,7 @@ from scraper.adapters import get_adapter
 from scraper.cli import main
 from scraper.config import ROOT
 from scraper.enums import ResultStatus
+from scraper.refs import seed_routes
 from scraper.schemas import ScrapeResult
 from scraper.storage import load_raw
 
@@ -87,3 +88,49 @@ def test_one_without_city_ids(capsys):
     argv = ["one", "--source", "tutu", "--from", "volgograd", "--to", "atlantis"]
     assert main([*argv, "--date", "2026-12-05"]) == 2
     assert "atlantis" in capsys.readouterr().err
+
+
+def fake_runner(statuses):
+    calls = []
+
+    class FakeRunner:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def run(self, adapter, scrape_request, **kwargs):
+            calls.append((scrape_request.route_slug, scrape_request.travel_date))
+            status = statuses[min(len(calls), len(statuses)) - 1]
+            now = datetime.now(UTC)
+            return ScrapeResult(
+                source=adapter.code,
+                request=scrape_request,
+                status=status,
+                error="rate limited" if status == ResultStatus.BLOCKED else "",
+                started_at=now,
+                finished_at=now,
+            )
+
+    return FakeRunner, calls
+
+
+def test_batch_walks_routes_and_days(monkeypatch, capsys):
+    runner, calls = fake_runner([ResultStatus.OK])
+    monkeypatch.setattr(cli, "Runner", runner)
+    argv = ["batch", "--source", "onetwotrip", "--routes", "volgograd:moskva,volgograd:samara"]
+    assert main([*argv, "--days", "3"]) == 0
+    assert len(calls) == 6
+    assert "done: ok 6" in capsys.readouterr().out
+
+
+def test_batch_stops_at_the_first_block(monkeypatch, capsys):
+    runner, calls = fake_runner([ResultStatus.OK, ResultStatus.BLOCKED, ResultStatus.OK])
+    monkeypatch.setattr(cli, "Runner", runner)
+    assert main(["batch", "--source", "onetwotrip", "--days", "5"]) == 3
+    assert len(calls) == 2
+    assert "stopped" in capsys.readouterr().err
+
+
+def test_seed_routes_are_the_scheduled_ones():
+    routes = seed_routes()
+    assert ("volgograd", "moskva") in routes
+    assert len(routes) == 13

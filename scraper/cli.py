@@ -4,6 +4,7 @@ python -m scraper one --source tutu --from volgograd --to moskva --date 2026-12-
 python -m scraper replay data/raw/tutu/2026-11-21/volgograd-moskva_20261205_101500.json.gz
 python -m scraper fixture <raw file> regular
 python -m scraper status
+python -m scraper batch --source onetwotrip --days 14
 """
 
 import argparse
@@ -11,16 +12,17 @@ import asyncio
 import logging
 import shutil
 import sys
-from datetime import date
+import time
+from datetime import date, timedelta
 from pathlib import Path
 
 from .adapters import get_adapter
 from .config import ROOT, ScraperConfig
-from .refs import city_refs
+from .refs import city_refs, seed_routes
 from .runner import Runner
 from .schemas import ScrapeRequest, ScrapeResult
 from .storage import cleanup_raw, load_raw
-from .throttle import Throttle
+from .throttle import SourceLimits, Throttle
 from .validate import validate_offers
 
 FIXTURES = ROOT / "tests" / "scraper" / "fixtures"
@@ -106,6 +108,64 @@ def cmd_fixture(args) -> int:
     return 0
 
 
+STOP_STATUSES = {"blocked"}
+NETWORK_STATUSES = {"network", "timeout"}
+
+
+def cmd_batch(args) -> int:
+    """Collect from this computer (D-35): slow, one request at a time, and a full stop at the
+    first sign of blocking. The raw answers are what goes to the server."""
+    config = ScraperConfig()
+    try:
+        adapter = get_adapter(args.source)
+    except KeyError as exc:
+        print(exc.args[0], file=sys.stderr)
+        return 2
+    refs = city_refs(args.source)
+    pairs = [tuple(p.split(":")) for p in args.routes.split(",") if p] or seed_routes()
+    pairs = [(o, d) for o, d in pairs if o in refs and d in refs]
+    days = [date.today() + timedelta(days=args.first_day + i) for i in range(args.days)]
+    throttle = Throttle(config.state_file)
+    throttle.configure(args.source, SourceLimits(args.interval, daily_budget=100_000, jitter=0.3))
+    runner = Runner(config, throttle)
+
+    total = len(pairs) * len(days)
+    print(f"{args.source}: {len(pairs)} routes x {len(days)} days = {total} requests per pass")
+    counts: dict[str, int] = {}
+    for n in range(1, args.passes + 1):
+        failures_in_row = 0
+        for i, ((origin, destination), day) in enumerate(
+            ((pair, day) for pair in pairs for day in days), 1
+        ):
+            request = ScrapeRequest(
+                source=args.source,
+                origin=refs[origin],
+                destination=refs[destination],
+                travel_date=day,
+            )
+            result = asyncio.run(runner.run(adapter, request, priority=True))
+            status = str(result.status)
+            counts[status] = counts.get(status, 0) + 1
+            print(
+                f"pass {n} [{i}/{total}] {origin}-{destination} {day} {status} "
+                f"offers={len(result.offers)}",
+                flush=True,
+            )
+            if status in STOP_STATUSES:
+                print(f"stopped: {result.error}", file=sys.stderr)
+                return 3
+            failures_in_row = failures_in_row + 1 if status in NETWORK_STATUSES else 0
+            if failures_in_row >= 5:
+                print("stopped: five network failures in a row", file=sys.stderr)
+                return 4
+        if n < args.passes:
+            print(f"pass {n} done, resting {args.rest} min", flush=True)
+            time.sleep(args.rest * 60)
+    print("done: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
+    print(f"raw answers: {config.raw_dir / args.source}")
+    return 0
+
+
 def cmd_status(args) -> int:
     config = ScraperConfig()
     throttle = Throttle(config.state_file)
@@ -149,6 +209,16 @@ def main(argv: list[str] | None = None) -> int:
     fixture.add_argument("path")
     fixture.add_argument("name")
     fixture.set_defaults(func=cmd_fixture)
+
+    batch = sub.add_parser("batch", help="many routes and dates, stops at the first block")
+    batch.add_argument("--source", required=True)
+    batch.add_argument("--routes", default="", help="from:to,from:to; default: scheduled from seed")
+    batch.add_argument("--days", type=int, default=14, help="how many days ahead")
+    batch.add_argument("--first-day", type=int, default=1, help="0 = today")
+    batch.add_argument("--interval", type=float, default=15, help="seconds between requests")
+    batch.add_argument("--passes", type=int, default=1)
+    batch.add_argument("--rest", type=int, default=30, help="minutes between passes")
+    batch.set_defaults(func=cmd_batch)
 
     sub.add_parser("status", help="cooldowns and proxies").set_defaults(func=cmd_status)
     sub.add_parser("cleanup", help="delete old raw responses").set_defaults(func=cmd_cleanup)

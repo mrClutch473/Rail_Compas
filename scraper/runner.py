@@ -61,7 +61,7 @@ class Runner:
                 self._fetch_and_parse(adapter, request, proxy, priority, result),
                 timeout=self.config.task_timeout,
             )
-            status, warnings, error = self._judge(parsed, request)
+            status, warnings, error = judge(parsed, request)
             offers, references = parsed.offers, parsed.reference_offers
             self.throttle.record_success(request.source)
         except TimeoutError:
@@ -155,19 +155,21 @@ class Runner:
                     log.warning("%s attempt %d failed: %s", request.source, attempt, exc)
                     await self.sleep(delays[attempt - 1])
 
-    def _judge(self, parsed: ParseResult, request: ScrapeRequest):
-        offers, notices, too_many_dropped = validate_offers(parsed.offers, request)
-        references, ref_notices, _ = validate_offers(parsed.reference_offers, request)
-        parsed.offers, parsed.reference_offers = offers, references
-        warnings = [*parsed.warnings, *notices, *ref_notices]
 
-        if too_many_dropped:
-            return ResultStatus.INVALID, warnings, "too many rows failed validation"
-        if not offers:
-            if parsed.is_empty:
-                return ResultStatus.EMPTY, warnings, ""
-            if notices:
-                return ResultStatus.INVALID, warnings, "no row passed validation"
-            warnings.append(Notice(code="no_offers", detail="source said nothing about emptiness"))
-            return ResultStatus.LAYOUT_CHANGED, warnings, "no offers and no 'empty' marker"
-        return ResultStatus.OK, warnings, ""
+def judge(parsed: ParseResult, request: ScrapeRequest):
+    """Validate the parsed rows and decide the task status; shared with import_raw."""
+    offers, notices, too_many_dropped = validate_offers(parsed.offers, request)
+    references, ref_notices, _ = validate_offers(parsed.reference_offers, request)
+    parsed.offers, parsed.reference_offers = offers, references
+    warnings = [*parsed.warnings, *notices, *ref_notices]
+
+    if too_many_dropped:
+        return ResultStatus.INVALID, warnings, "too many rows failed validation"
+    if not offers:
+        if parsed.is_empty:
+            return ResultStatus.EMPTY, warnings, ""
+        if notices:
+            return ResultStatus.INVALID, warnings, "no row passed validation"
+        warnings.append(Notice(code="no_offers", detail="source said nothing about emptiness"))
+        return ResultStatus.LAYOUT_CHANGED, warnings, "no offers and no 'empty' marker"
+    return ResultStatus.OK, warnings, ""

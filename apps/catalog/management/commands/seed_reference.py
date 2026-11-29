@@ -18,6 +18,8 @@ SOURCE_FIELDS = {
     "daily_budget",
     "is_reference",
     "use_proxy",
+    "collected_on_server",
+    "max_age_hours",
 }
 
 

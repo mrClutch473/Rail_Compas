@@ -79,7 +79,7 @@ class SyncJobAdmin(ModelAdmin):
 
     @display(
         description="Кто запустил",
-        label={"user": "primary", "admin": "warning", "schedule": "info"},
+        label={"user": "primary", "admin": "warning", "schedule": "info", "import": "success"},
     )
     def trigger_badge(self, obj):
         return obj.trigger, obj.get_trigger_display()

@@ -25,7 +25,9 @@ def health_report() -> dict:
     beat = worker_heartbeat()
     worker_ok = beat is not None and now - beat < timedelta(minutes=WORKER_SILENT_MINUTES)
     sellers = {}
-    for source in Source.objects.filter(is_active=True, is_reference=False):
+    for source in Source.objects.filter(
+        is_active=True, is_reference=False, collected_on_server=True
+    ):
         last = source.tasks.filter(status__in=SUCCESS_TASK_STATUSES).aggregate(
             at=Max("finished_at")
         )["at"]
