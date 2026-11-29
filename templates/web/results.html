@@ -58,7 +58,7 @@
       {% for d in days %}
         <a href="{% url 'web:results' origin.slug destination.slug d.day|date:'Y-m-d' %}{% if query %}?{{ query }}{% endif %}"
            class="flex min-w-[76px] flex-col items-center rounded-2xl border px-2.5 py-2 sm:min-w-[92px] sm:px-3 sm:py-2.5 text-center transition {% if d.is_current %}border-brand bg-brand text-white shadow-card{% else %}border-border bg-surface hover:border-brand/50{% endif %}">
-          <span class="text-xs font-semibold uppercase {% if d.is_current %}text-white/80{% else %}text-faint{% endif %}">{{ d.day|date:"D" }}</span>
+          <span class="text-xs font-semibold uppercase {% if d.is_current %}text-white{% else %}text-faint{% endif %}">{{ d.day|date:"D" }}</span>
           <span class="text-sm font-bold whitespace-nowrap">{{ d.day|date:"j b" }}</span>
           <span class="tabular mt-0.5 whitespace-nowrap text-xs {% if d.is_current %}text-white/90{% else %}text-muted{% endif %}">{% if d.price %}<span class="hidden sm:inline">от </span>{{ d.price|rub }}{% else %}—{% endif %}</span>
         </a>
