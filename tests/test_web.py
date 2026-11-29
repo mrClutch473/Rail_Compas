@@ -335,3 +335,11 @@ def test_bank_discount_is_shown_next_to_the_full_price(client, world):
     assert "со скидкой от 4 509" in html
     assert "Скидка при оплате картой" in html
     assert "разница 90" in html  # the comparison still uses the full price
+
+
+def test_site_stays_russian_for_an_english_browser(client, world):
+    synced(world, {"tutu": "4371"})
+    html = client.get(results_url(world), HTTP_ACCEPT_LANGUAGE="en-US,en;q=0.9").content.decode()
+    months = ["January", "February", "March", "April", "May", "June", "July", "August"]
+    months += ["September", "October", "November", "December"]
+    assert not any(m in html for m in months)
