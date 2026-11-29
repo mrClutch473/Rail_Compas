@@ -22,6 +22,19 @@
 
 ## Накануне защиты
 
+В ночь перед защитой — сбор OneTwoTrip с домашнего ПК (сервер к нему не допускается, D-35), из папки проекта:
+
+```powershell
+.venv\Scripts\python.exe -m scraper batch --source onetwotrip --days 30 --interval 40 --passes 2
+```
+
+Около 9 часов; при отказе площадки сбор остановится сам. Утром отправить собранное на сервер:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\push_home_data.ps1
+```
+
+
 На сервере (подключение по SSH):
 
 ```bash
