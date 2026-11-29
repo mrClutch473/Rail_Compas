@@ -4,7 +4,7 @@
 
 ## Продукт в двух фразах
 
-Сравнение цен одного и того же поезда на разных площадках продажи ЖД билетов (Туту, OneTwoTrip, Aviakassa) и тарифа перевозчика (из OneTwoTrip). С 28.11 OneTwoTrip выключен на сервере (капча лимитера на подсеть, Q-8). Пользователь ищет «откуда → куда → дата», видит поезда, классы вагонов и цены каждой площадки, может синхронизировать данные прямо сейчас и уйти на площадку за покупкой.
+Сравнение цен одного и того же поезда на разных площадках продажи ЖД билетов (Туту, OneTwoTrip, Aviakassa) и тарифа перевозчика (из OneTwoTrip). OneTwoTrip с сервера закрыт капчей лимитера на подсеть, поэтому собирается с ПК автора и импортируется (D-35): `Source.collected_on_server = False` — сервер не опрашивает, на сайте площадка есть только при данных не старше `max_age_hours`. Пользователь ищет «откуда → куда → дата», видит поезда, классы вагонов и цены каждой площадки, может синхронизировать данные прямо сейчас и уйти на площадку за покупкой.
 
 ## Сервисы
 
@@ -133,7 +133,7 @@ class SourceAdapter(ABC):
 
 ### Отладка
 
-Сырые ответы `data/raw/<source>/<date>/<route>_<travel>_<time>.json.gz`, 14 дней. CLI без Django и БД (ID городов из `seed/reference.yaml`): `python -m scraper one --source S --from volgograd --to moskva --date YYYY-MM-DD [--proxy] [--json]`, `replay <raw>`, `fixture <raw> <name>` → `tests/scraper/fixtures/<source>/`, `status`, `cleanup`. Разведка: `python -m scraper.recon.probe|search|shape|resolve_cities`. Django: `manage.py sync <from> <to> <date>` (фаза 6).
+Сырые ответы `data/raw/<source>/<date>/<route>_<travel>_<time>.json.gz`, 14 дней. CLI без Django и БД (ID городов из `seed/reference.yaml`): `python -m scraper one --source S --from volgograd --to moskva --date YYYY-MM-DD [--proxy] [--json]`, `replay <raw>`, `fixture <raw> <name>` → `tests/scraper/fixtures/<source>/`, `status`, `cleanup`. Разведка: `python -m scraper.recon.probe|search|shape|resolve_cities`. Сбор с ПК: `python -m scraper batch`, импорт: `manage.py import_raw` (`apps/sync/importer.py`). Django: `manage.py sync <from> <to> <date>` (фаза 6).
 
 ### Если площадка сломалась
 
