@@ -32,6 +32,8 @@
               {% else %}
                 <span class="text-danger">временно недоступна</span>
               {% endif %}
+            {% elif not state.source.collected_on_server %}
+              <span title="Площадка закрывает доступ с серверов: её цены собираются отдельно, кнопка их не обновляет">{{ state.synced_at|ago }} · обновляется отдельно</span>
             {% elif state.last_status and state.last_status != "ok" and state.last_status != "empty" and not state.synced_at %}
               <span class="text-danger">временно недоступна</span>
             {% elif state.is_stale and state.synced_at %}

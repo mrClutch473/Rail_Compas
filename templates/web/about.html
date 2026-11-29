@@ -18,6 +18,8 @@
       Мы запрашиваем выдачу у площадок продажи билетов — так же, как это делает их собственный сайт,
       когда вы ищете поезд. Данные обновляются по расписанию для популярных направлений и по кнопке
       «Обновить цены» на странице поиска. Рядом с ценами всегда видно, когда они были получены.
+      Одна из площадок закрывает доступ с серверов, поэтому её цены собираются отдельно и обновляются реже —
+      кнопка их не обновляет, а в сравнении они участвуют, пока им не больше недели.
     </p>
     <div class="mt-5 grid gap-2 sm:grid-cols-2">
       {% for source in sources %}
@@ -26,6 +28,7 @@
           <div>
             <div class="font-semibold">{{ source.name }}{% if source.is_reference %} <span class="badge ml-1 bg-surface text-muted">эталон</span>{% endif %}</div>
             <div class="text-sm text-muted">{{ source.price_note|default:"Цена площадки на витрине" }}</div>
+            {% if not source.collected_on_server %}<div class="mt-1 text-xs text-faint">Обновляется отдельно, реже остальных</div>{% endif %}
           </div>
         </div>
       {% endfor %}

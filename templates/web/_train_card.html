@@ -70,7 +70,10 @@
               <a href="{% url 'web:go' cell.snapshot.pk %}" target="_blank" rel="noopener"
                  class="group flex items-center justify-between gap-2 rounded-xl px-3 py-2 transition {% if cell.is_best %}price-best{% else %}bg-surface ring-1 ring-border hover:ring-brand/50{% endif %}">
                 <span class="text-xs font-semibold text-muted sm:hidden">{{ cell.source.name }}</span>
-                <span class="tabular font-extrabold">{{ cell.snapshot.price|rub }}</span>
+                <span class="tabular font-extrabold">
+                  {{ cell.snapshot.price|rub }}
+                  {% if cell.snapshot.extras.price_with_discount %}<span class="block text-xs font-semibold text-muted" title="{{ cell.snapshot.extras.discounts|join:', ' }}">со скидкой от {{ cell.snapshot.extras.price_with_discount|rub }}</span>{% endif %}
+                </span>
                 <span class="flex items-center gap-1 text-xs font-semibold {% if cell.is_best %}text-best{% else %}text-faint group-hover:text-brand{% endif %}">
                   {% if cell.is_best %}лучшая{% else %}{% icon "external" 14 %}{% endif %}
                 </span>

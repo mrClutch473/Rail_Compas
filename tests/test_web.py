@@ -324,3 +324,14 @@ def test_home_collected_seller_shows_while_its_prices_are_fresh(client, ott_from
     )
     html = client.get(results_url(world)).content.decode()
     assert "OneTwoTrip" not in html
+
+
+def test_bank_discount_is_shown_next_to_the_full_price(client, world):
+    snaps = synced(world, {"tutu": "5010", "ott": "5100"})
+    tutu = snaps["tutu"]
+    tutu.extras = {"price_with_discount": "4509.00", "discounts": ["Скидка при оплате картой"]}
+    tutu.save()
+    html = client.get(results_url(world)).content.decode()
+    assert "со скидкой от 4 509" in html
+    assert "Скидка при оплате картой" in html
+    assert "разница 90" in html  # the comparison still uses the full price
