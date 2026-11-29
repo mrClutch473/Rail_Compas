@@ -50,7 +50,7 @@ services:
       timeout: 10s
       retries: 3
     ports:
-      # only on the server itself until nginx + HTTPS arrive (roadmap phase 14)
+      # nginx is in front; this port stays for the SSH tunnel and checks on the server
       - "127.0.0.1:8000:8000"
 
   worker:
@@ -83,6 +83,41 @@ services:
       driver: json-file
       options: {max-size: "1m", max-file: "2"}
 
+  nginx:
+    image: nginx:1.27-alpine
+    entrypoint: ["sh", "/templates/entrypoint.sh"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx:/templates:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot-www:/var/www/certbot:ro
+    depends_on:
+      - web
+    restart: unless-stopped
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+  certbot:
+    image: certbot/certbot:v2.11.0
+    # renews when less than 30 days are left; nginx reloads on its own
+    entrypoint: ["sh", "-c", "while true; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 43200; done"]
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+    restart: unless-stopped
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options: {max-size: "1m", max-file: "2"}
+
 volumes:
   pgdata:
   scraper-data:
+  letsencrypt:
+  certbot-www:
