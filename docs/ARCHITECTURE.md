@@ -16,7 +16,8 @@
 | `worker` | `manage.py run_worker`: очередь заданий, расписание, адаптеры (httpx, без браузера), запись в БД, сигнал «жив» раз в минуту, прогрев кэша отчётов раз в 5 мин |
 | `db` | PostgreSQL 16: данные и очередь |
 | `backup` (prod) | `pg_dump` раз в сутки в `/opt/railcompas-backups`, 7 копий (`deploy/backup.sh`) |
-| `nginx` (prod, после домена) | HTTPS, статика |
+| `nginx` (prod) | https://railcompas.ru: TLS Let's Encrypt, редирект http/www, прокси на web (адрес по DNS Docker на каждый запрос), настоящий адрес посетителя в `X-Forwarded-For` |
+| `certbot` (prod) | Продление сертификата раз в 12 ч |
 
 Образ один на `web` и `worker`: сборка CSS (Tailwind CLI) + `python:3.13-slim`, без браузера (D-28). Сервер: HOSTKEY, Подольск, 2 vCPU / 2 ГБ + 2 ГБ swap, `/opt/railcompas`. Локально БД на порту 5433.
 
@@ -198,7 +199,7 @@ class SourceAdapter(ABC):
 
 Переменные: `DJANGO_SETTINGS_MODULE`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `DJANGO_ADMIN_URL`, `DJANGO_SECURE_SSL_REDIRECT`, `DJANGO_SECURE_COOKIES`, `DJANGO_HSTS_SECONDS` (после HTTPS — включить), `DATABASE_URL`, `POSTGRES_PASSWORD`, `SCHEDULER_ENABLED`, `WORKER_SLOTS`, `SCRAPER_PROXIES`, `BACKUP_DIR`. Секреты только в `.env` (не в git, не в чат).
 
-Prod сейчас: Ubuntu 24.04, SSH только по ключу, ufw (входящие: 22), compose (`web` Gunicorn 4 процесса на 127.0.0.1:8000 с healthcheck, `worker` с расписанием, `db` без внешнего порта, `backup`), лимиты памяти, ротация логов, `deploy.sh` перезапускает себя после `git pull`, мигрирует, создаёт таблицу кэша, чистит кэш. Копии: `restore_check.sh` (на сервере), `pull_backup.ps1` + `restore_local.ps1` (у автора). После домена: `nginx`, `certbot`, включить HTTPS-настройки в `.env`, внешний мониторинг `/healthz/`.
+Prod сейчас: https://railcompas.ru, Ubuntu 24.04, SSH только по ключу, ufw (входящие: 22, 80, 443), compose (`web` Gunicorn 4 процесса на 127.0.0.1:8000 с healthcheck, `worker` с расписанием, `db` без внешнего порта, `backup`), лимиты памяти, ротация логов, `deploy.sh` перезапускает себя после `git pull`, мигрирует, создаёт таблицу кэша, чистит кэш. Копии: `restore_check.sh` (на сервере), `pull_backup.ps1` + `restore_local.ps1` (у автора). Первый сертификат — `deploy/issue_certificate.sh` (он же включает HTTPS-настройки Django в `.env`). Осталось: внешний мониторинг `/healthz/`.
 
 ## Тестирование
 
